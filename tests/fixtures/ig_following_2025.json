@@ -1,0 +1,7 @@
+{"relationships_following": [
+  {"title": "alpha.one", "string_list_data": [{"href": "https://www.instagram.com/_u/alpha.one", "timestamp": 1710000001}]},
+  {"title": "bravo_2", "string_list_data": [{"href": "https://www.instagram.com/_u/bravo_2", "timestamp": 1710000002}]},
+  {"title": "charlie", "string_list_data": [{"href": "https://www.instagram.com/_u/charlie", "timestamp": 1710000003}]},
+  {"title": "delta.x", "string_list_data": [{"href": "https://www.instagram.com/_u/delta.x", "timestamp": 1710000004}]},
+  {"title": "echo__", "string_list_data": [{"href": "https://www.instagram.com/_u/echo__", "timestamp": 1710000005}]}
+]}

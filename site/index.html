@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LITE Social — 링크로 영상 내려받기</title>
+<meta name="description" content="YouTube, Instagram, X, TikTok 링크를 붙여 넣고 화질을 골라 MP4나 MP3로 내려받는 Windows 앱. Instagram 맞팔 분석도 함께.">
+<link rel="icon" href="icon.png">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<style>
+:root {
+  --paper: #fafaf9; --card: #fff; --ink: #141414; --ink-2: #3b3b38; --muted: #6e6e69; --line: #e3e3e0; --line-2: #cfcfca;
+  --yellow: #ffd400; --ok: #1f7a4d; --ok-bg: #e7f4ec; --r: 4px;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --paper: #141619; --card: #1b1e22; --ink: #eeeff1; --ink-2: #c9ccd1; --muted: #9a9fa6; --line: #2a2e34; --line-2: #3a3f47; --ok: #5cc28c; --ok-bg: #17301f; }
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 400 16px/1.65 Pretendard, "Malgun Gothic", system-ui, sans-serif;
+  word-break: keep-all; overflow-wrap: anywhere; -webkit-font-smoothing: antialiased; }
+a { color: inherit; text-underline-offset: 3px; }
+a:focus-visible, button:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; border-radius: 2px; }
+.wrap { max-width: 1040px; margin: 0 auto; padding: 0 24px; }
+
+header.top { display: flex; align-items: center; gap: 12px; height: 64px; }
+header.top img { width: 24px; height: 24px; border-radius: 5px; }
+header.top b { font-weight: 700; font-size: 16px; }
+header.top nav { margin-left: auto; display: flex; gap: 20px; font-size: 14px; color: var(--muted); }
+header.top nav a { text-decoration: none; }
+header.top nav a:hover { color: var(--ink); }
+
+.hero { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 56px; align-items: center; padding: 56px 0 72px; }
+.hero h1 { margin: 0 0 20px; font-size: clamp(36px, 5.2vw, 58px); line-height: 1.12; letter-spacing: -0.035em; font-weight: 800; text-wrap: balance; }
+.hero p { margin: 0 0 32px; color: var(--ink-2); font-size: 18px; max-width: 30em; }
+.get { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; }
+.btn-dl { display: inline-flex; align-items: center; gap: 10px; height: 52px; padding: 0 24px; border-radius: var(--r); background: var(--yellow); color: #141414;
+  font-weight: 700; font-size: 16px; text-decoration: none; border: 1px solid #e6bf00; transition: transform .08s ease, box-shadow .12s ease; }
+.btn-dl:hover { box-shadow: 0 0 0 4px color-mix(in srgb, var(--yellow) 35%, transparent); }
+.btn-dl:active { transform: translateY(1px); }
+.btn-dl svg { width: 18px; height: 18px; }
+.get small { color: var(--muted); font-size: 13.5px; line-height: 1.5; }
+
+/* 히어로 데모: 앱 화면 그대로의 흐름 */
+.demo { border: 1px solid var(--line-2); border-radius: 6px; background: var(--card); padding: 16px; box-shadow: 0 24px 48px -32px rgba(0,0,0,.35); }
+.bar { display: flex; gap: 8px; }
+.bar .url { flex: 1; min-width: 0; height: 44px; border: 1px solid var(--line-2); border-radius: var(--r); display: flex; align-items: center; padding: 0 12px;
+  font-size: 14px; color: var(--ink-2); white-space: nowrap; overflow: hidden; }
+.bar .url span { overflow: hidden; text-overflow: ellipsis; }
+.bar .url i { display: inline-block; width: 1px; height: 18px; background: var(--ink); margin-left: 1px; animation: caret 1s steps(1) infinite; flex: none; }
+@keyframes caret { 50% { opacity: 0; } }
+.bar .go { height: 44px; padding: 0 18px; border-radius: var(--r); background: var(--ink); color: var(--paper); font-weight: 600; font-size: 14px; display: grid; place-items: center; }
+.res { margin-top: 14px; border: 1px solid var(--line); border-radius: var(--r); padding: 14px; display: grid; gap: 14px; animation: rise .5s .5s ease both; }
+@keyframes rise { from { opacity: 0; transform: translateY(6px); } }
+.res-head { display: flex; align-items: center; gap: 10px; font-size: 14px; }
+.res-head b { font-weight: 600; }
+.res-head span { color: var(--muted); }
+.res-head em { margin-left: auto; font-style: normal; font-size: 12px; font-weight: 500; padding: 2px 7px; border-radius: var(--r); background: var(--ok-bg); color: var(--ok); }
+.pv { display: grid; grid-template-columns: 136px 1fr; gap: 14px; align-items: center; }
+.thumb { aspect-ratio: 16 / 9; border-radius: var(--r); background: linear-gradient(160deg, #2b3a4a, #0f1b26 60%, #3a2a1f); position: relative; overflow: hidden; }
+.thumb::after { content: '10:34'; position: absolute; right: 6px; bottom: 5px; font-size: 11px; color: #fff; background: rgba(0,0,0,.6); padding: 0 4px; border-radius: 2px; }
+.thumb::before { content: ''; position: absolute; left: 50%; top: 50%; width: 0; height: 0; transform: translate(-35%, -50%);
+  border-left: 16px solid rgba(255,255,255,.9); border-top: 10px solid transparent; border-bottom: 10px solid transparent; }
+.pv strong { display: block; font-weight: 600; font-size: 15px; line-height: 1.4; }
+.pv small { color: var(--muted); font-size: 13px; }
+.opts { display: flex; flex-wrap: wrap; gap: 8px; }
+.opt { display: inline-flex; align-items: baseline; gap: 6px; height: 38px; align-items: center; padding: 0 12px; border: 1px solid var(--line-2); border-radius: var(--r); font-size: 13.5px; }
+.opt b { font-weight: 600; font-variant-numeric: tabular-nums; }
+.opt span { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.opt.main { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+.opt.main span { color: inherit; opacity: .7; }
+.job { display: grid; gap: 6px; font-size: 12.5px; color: var(--muted); }
+.job .p { height: 4px; background: var(--line); border-radius: 2px; overflow: hidden; }
+.job .p i { display: block; height: 100%; width: 100%; background: var(--ink); transform-origin: left; animation: fill 2.4s 1.1s cubic-bezier(.3,.6,.2,1) both; }
+@keyframes fill { from { transform: scaleX(0); } }
+
+section.blk { padding: 64px 0; border-top: 1px solid var(--line); }
+section.blk h2 { margin: 0 0 8px; font-size: 26px; letter-spacing: -0.02em; font-weight: 700; }
+section.blk > .wrap > p.lead { margin: 0 0 28px; color: var(--ink-2); max-width: 40em; }
+
+table.sites { width: 100%; border-collapse: collapse; font-size: 15px; }
+table.sites th { text-align: left; font-weight: 500; font-size: 13px; color: var(--muted); padding: 10px 16px 10px 0; border-bottom: 1px solid var(--ink); }
+table.sites td { padding: 14px 16px 14px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+table.sites td:first-child { font-weight: 600; }
+table.sites td:last-child { color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.note { margin: 16px 0 0; font-size: 14px; color: var(--muted); max-width: 44em; }
+
+.split { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 6fr); gap: 48px; align-items: start; }
+.split img { width: 100%; height: auto; border: 1px solid var(--line-2); border-radius: 6px; display: block; }
+.split ul { margin: 0; padding-left: 18px; color: var(--ink-2); display: grid; gap: 6px; }
+
+ol.steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; border-top: 1px solid var(--ink); }
+ol.steps li { padding: 16px 20px 16px 0; counter-increment: s; }
+ol.steps li + li { padding-left: 20px; border-left: 1px solid var(--line); }
+ol.steps li::before { content: counter(s); display: block; font-size: 32px; font-weight: 800; letter-spacing: -0.03em; line-height: 1.1; margin-bottom: 8px; color: var(--line-2); }
+ol.steps b { display: block; font-weight: 600; margin-bottom: 4px; }
+ol.steps span { color: var(--ink-2); font-size: 15px; }
+
+dl.faq { margin: 0; display: grid; gap: 0; border-top: 1px solid var(--line); }
+dl.faq dt { font-weight: 600; padding-top: 18px; }
+dl.faq dd { margin: 4px 0 0; padding-bottom: 18px; border-bottom: 1px solid var(--line); color: var(--ink-2); max-width: 46em; }
+
+footer { padding: 32px 0 48px; border-top: 1px solid var(--line); font-size: 13.5px; color: var(--muted); }
+footer .wrap { display: flex; flex-wrap: wrap; gap: 8px 24px; }
+
+@media (max-width: 860px) {
+  .hero { grid-template-columns: 1fr; gap: 40px; padding: 32px 0 56px; }
+  .split { grid-template-columns: 1fr; gap: 28px; }
+  ol.steps { grid-template-columns: 1fr; }
+  ol.steps li + li { padding-left: 0; border-left: 0; border-top: 1px solid var(--line); }
+}
+@media (max-width: 520px) {
+  .wrap { padding: 0 16px; }
+  header.top nav { display: none; }
+  .pv { grid-template-columns: 96px 1fr; }
+  table.sites thead { display: none; }
+  table.sites tr { display: grid; padding: 12px 0; border-bottom: 1px solid var(--line); }
+  table.sites td { border: 0; padding: 2px 0; }
+}
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<header class="wrap top">
+  <img src="icon.png" alt="" width="24" height="24"><b>LITE Social</b>
+  <nav aria-label="페이지 안 이동"><a href="#sites">지원 사이트</a><a href="#follow">맞팔 분석</a><a href="#faq">자주 묻는 질문</a><a href="https://github.com/blendk0/lite-social">GitHub</a></nav>
+</header>
+
+<main>
+  <div class="wrap hero">
+    <div>
+      <h1>링크 붙여 넣고,<br>화질 고르면 끝.</h1>
+      <p>YouTube, Instagram, X, TikTok 영상을 MP4나 MP3로 내려받는 Windows 앱이에요. 광고도 대기열도 없이 이 PC에서 바로 받아요.</p>
+      <div class="get">
+        <a class="btn-dl" href="https://github.com/blendk0/lite-social/releases/latest/download/LITESocial-Setup.exe">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>
+          Windows용 내려받기
+        </a>
+        <small>Windows 10, 11 (64비트)<br>무료, 관리자 권한 필요 없음</small>
+      </div>
+    </div>
+
+    <div class="demo" role="img" aria-label="앱 화면 예시: YouTube 링크를 확인하면 1080p, 720p, MP3 버튼이 나오고 내려받기가 진행된다">
+      <div class="bar"><div class="url"><span>https://youtu.be/aqz-KE-bpKQ</span><i></i></div><div class="go">확인</div></div>
+      <div class="res">
+        <div class="res-head"><b>YouTube</b><span>동영상</span><em>내려받기 가능</em></div>
+        <div class="pv"><div class="thumb"></div><div><strong>Big Buck Bunny 60fps 4K</strong><small>Blender Foundation, 10분 34초</small></div></div>
+        <div class="opts">
+          <span class="opt main"><b>1080p 60fps</b><span>MP4, 412 MB</span></span>
+          <span class="opt"><b>720p</b><span>MP4, 188 MB</span></span>
+          <span class="opt"><b>480p</b><span>MP4</span></span>
+          <span class="opt"><b>MP3 음성만</b><span>9.8 MB</span></span>
+        </div>
+        <div class="job"><div class="p"><i></i></div>영상 받는 중, 18.4 MB/s</div>
+      </div>
+    </div>
+  </div>
+
+  <section class="blk" id="sites">
+    <div class="wrap">
+      <h2>받을 수 있는 링크</h2>
+      <p class="lead">링크를 확인하면 그 영상에 실제로 있는 화질만 버튼으로 보여 줘요. 고화질은 영상과 음성을 받아 자동으로 하나로 합쳐요.</p>
+      <table class="sites">
+        <thead><tr><th>사이트</th><th>링크 종류</th><th>받는 형식</th></tr></thead>
+        <tbody>
+          <tr><td>YouTube</td><td>동영상, Shorts, 라이브 다시보기, 재생목록 전체</td><td>MP4 144p부터 4K까지, MP3, M4A</td></tr>
+          <tr><td>Instagram</td><td>릴스, 게시물 영상, 스토리</td><td>MP4, MP3</td></tr>
+          <tr><td>X (트위터)</td><td>게시물 영상, GIF</td><td>MP4, MP3</td></tr>
+          <tr><td>TikTok</td><td>동영상, 짧은 공유 링크</td><td>MP4, MP3</td></tr>
+          <tr><td>그 밖의 사이트</td><td>Facebook, Vimeo, Reddit, Threads 등 1,800여 곳</td><td>MP4, MP3</td></tr>
+        </tbody>
+      </table>
+      <p class="note">로그인해야 보이는 영상(비공개, 연령 제한, 스토리)은 앱의 저장 설정에서 로그인된 브라우저를 고르면 받을 수 있어요. DRM이 걸린 유료 콘텐츠는 받지 않아요.</p>
+    </div>
+  </section>
+
+  <section class="blk" id="follow">
+    <div class="wrap split">
+      <div>
+        <h2>나를 맞팔하지 않는 계정 찾기</h2>
+        <p class="lead">Instagram에서 직접 내려받은 계정 데이터를 넣으면 팔로워, 팔로잉, 맞팔 수와 나를 팔로우하지 않는 계정 목록을 보여 줘요.</p>
+        <ul>
+          <li>Instagram에 로그인하지 않아요</li>
+          <li>ZIP 파일을 그대로 끌어 놓으면 돼요</li>
+          <li>아이디를 누르면 프로필이 새 탭으로 열려요</li>
+          <li>Threads 목록도 따로 계산해요</li>
+        </ul>
+      </div>
+      <img src="shot-follow.png" alt="팔로워 분석 결과 화면: 팔로워, 팔로잉, 맞팔로우 수와 나를 팔로우하지 않는 계정 목록" loading="lazy" width="1440" height="900">
+    </div>
+  </section>
+
+  <section class="blk">
+    <div class="wrap">
+      <h2>설치하고 쓰는 법</h2>
+      <p class="lead">설치는 1분이면 끝나요.</p>
+      <ol class="steps">
+        <li><b>설치 파일 실행</b><span>LITESocial-Setup.exe를 열어요. 파란 경고 창이 뜨면 추가 정보를 누른 뒤 실행을 고르세요.</span></li>
+        <li><b>링크 붙여 넣기</b><span>앱이 브라우저로 열려요. 미디어 링크 탭에 영상 주소를 붙여 넣고 확인을 눌러요.</span></li>
+        <li><b>화질 고르기</b><span>원하는 화질 버튼을 누르면 다운로드 폴더의 LITE Social 폴더에 저장돼요.</span></li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="blk" id="faq">
+    <div class="wrap">
+      <h2>자주 묻는 질문</h2>
+      <dl class="faq">
+        <dt>설치할 때 "Windows의 PC 보호" 창이 떠요.</dt>
+        <dd>코드 서명 인증서가 없는 개인 배포 앱이라 처음 실행할 때 뜨는 안내예요. 추가 정보를 누르고 실행을 고르면 돼요. 소스 코드는 GitHub에서 모두 볼 수 있어요.</dd>
+        <dt>내려받은 파일은 어디에 저장되나요?</dt>
+        <dd>기본은 다운로드 폴더 안의 LITE Social 폴더예요. 앱 아래쪽 저장 설정에서 다른 폴더로 바꿀 수 있고, 완료된 항목의 폴더에서 보기 버튼으로 바로 열 수 있어요.</dd>
+        <dt>Instagram 영상이 "로그인이 필요해요"라며 안 받아져요.</dt>
+        <dd>Instagram은 로그인하지 않은 요청을 자주 막아요. 저장 설정의 로그인 쿠키 브라우저에서 Instagram에 로그인된 브라우저를 고른 뒤 다시 확인하세요. Chrome이나 Edge가 안 되면 Firefox를 쓰세요.</dd>
+        <dt>내 영상이나 정보가 어딘가로 전송되나요?</dt>
+        <dd>아니요. 앱은 이 PC 안에서만 열리는 화면(127.0.0.1)으로 동작하고, 영상은 원래 사이트에서 이 PC로 바로 내려받아요. 중간 서버가 없어요.</dd>
+        <dt>받은 영상을 다시 올려도 되나요?</dt>
+        <dd>개인 소장과 감상용으로만 쓰세요. 다른 사람의 영상을 허락 없이 다시 올리거나 배포하면 저작권 침해가 될 수 있어요.</dd>
+      </dl>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>LITE Social</span>
+    <a href="https://github.com/blendk0/lite-social">소스 코드</a>
+    <a href="https://github.com/blendk0/lite-social/releases">모든 버전</a>
+    <span>yt-dlp, FFmpeg, Deno, Pretendard를 사용해요</span>
+  </div>
+</footer>
+</body>
+</html>
