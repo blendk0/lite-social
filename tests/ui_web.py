@@ -21,6 +21,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.environ.get('LS_CDP_DIR', os.path.join(ROOT, '..', '..', 'apps', 'Prompt Queue', '소스', 'tests')))
 from cdp import CDP  # noqa: E402
 
+LINK = os.environ.get('LS_TEST_LINK', 'https://www.tiktok.com/@scout2015/video/6718335390845095173')
 EDGE = r'C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe'
 fails = []
 
@@ -91,11 +92,11 @@ def main():
         check(True, '깨진 파일 안내')
         # 미디어 링크
         c.js("document.querySelector('#tab-media').click()")
-        c.js("document.querySelector('#link').value='https://www.youtube.com/watch?v=jNQXAC9IVRw'; document.querySelector('#link-form').requestSubmit()")
+        c.js(f"document.querySelector('#link').value={json.dumps(LINK)}; document.querySelector('#link-form').requestSubmit()")
         ok = c.wait("!!(document.querySelector('.opt') || document.querySelector('.notice--bad'))", timeout=90)
         txt = c.js("document.querySelector('#verdict').textContent")
         print('  verdict', txt[:160])
-        check(bool(c.js("!!document.querySelector('.opt')")), 'YouTube 화질 버튼')
+        check(bool(c.js("!!document.querySelector('.opt')")), '화질 버튼')
         if c.js("!!document.querySelector('.opt')"):
             c.js("document.querySelector('.opt').click()")
             c.wait("[...document.querySelectorAll('.job .tag')].some(t => ['완료','실패'].includes(t.textContent))", timeout=90)

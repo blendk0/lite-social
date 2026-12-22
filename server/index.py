@@ -129,6 +129,10 @@ def _opts(ck, **kw):
     return ck.opts(o)
 
 
+YT_BLOCKED = ('YouTube 가 클라우드 서버의 접속을 "봇 확인"으로 막고 있어서, 설치 없는 웹에서는 YouTube 를 받을 수 없어요. '
+              'Instagram · TikTok · X 등은 웹에서 그대로 돼요. YouTube 는 Windows 앱으로 받으세요 (4K · MP3 까지).')
+APP_ALT = {'title': 'Windows 앱으로 받기', 'how': '설치하면 YouTube 4K · 1080p · MP3 까지 받아요',
+           'url': 'https://github.com/blendk0/lite-social/releases/latest/download/LITESocial-Setup.exe'}
 YT_FALLBACK = (['tv_embedded'], ['web_embedded'], ['android_vr'], ['mweb'], ['tv'], ['ios'])
 _BOT = re.compile(r'sign in to confirm|not a bot|po token|http error 403|unable to extract|failed to extract', re.I)
 
@@ -181,7 +185,12 @@ def _check(body, session):
         with _Cookies(session) as ck:
             try:
                 info['meta'] = _probe(info['url'], ck, playlist=info.get('playlist', False))
+                if info.get('platform') in ('other', 'short') and info['meta'].get('site'):
+                    info['platform'] = info['meta']['site'].lower()      # 화면은 모르는 키면 사이트 이름(TikTok 등)을 보여 줌
             except Exception as e:  # noqa: BLE001
+                if info.get('platform') == 'youtube' and _BOT.search(str(e)):
+                    info.update(downloadable=False, kind='blocked', reason=YT_BLOCKED, alternatives=[APP_ALT])
+                    return {'ok': True, 'info': info}
                 info.update(downloadable=False, reason=ytdl.friendly(e).replace(
                     '저장 설정의 "로그인 쿠키 브라우저"에서 로그인된 브라우저를 고른 뒤 다시 시도하세요. Chrome · Edge 가 안 되면 Firefox 를 쓰세요.',
                     '아래 "Instagram 로그인"에 sessionid 를 넣고 저장한 뒤 다시 시도하세요.').replace(
