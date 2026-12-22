@@ -129,6 +129,29 @@ def _opts(ck, **kw):
     return ck.opts(o)
 
 
+YT_FALLBACK = (['tv_embedded'], ['web_embedded'], ['android_vr'], ['mweb'], ['tv'], ['ios'])
+_BOT = re.compile(r'sign in to confirm|not a bot|po token|http error 403|unable to extract|failed to extract', re.I)
+
+
+def _extract(url, o):
+    """YouTube 가 클라우드 IP 를 봇으로 막으면 다른 재생 클라이언트로 다시 시도한다."""
+    import yt_dlp
+    first = None
+    for clients in (None,) + (YT_FALLBACK if re.search(r'youtu\.?be', url or '') else ()):
+        oo = dict(o)
+        if clients:
+            oo['extractor_args'] = {'youtube': {'player_client': clients}}
+        y = yt_dlp.YoutubeDL(oo)
+        try:
+            return y, y.extract_info(url, download=False)
+        except Exception as e:  # noqa: BLE001
+            y.close()
+            first = first or e
+            if not _BOT.search(str(e)):
+                raise
+    raise first
+
+
 async def _body(req):
     try:
         d = await req.json()
@@ -173,8 +196,9 @@ def _probe(url, ck, playlist):
     """ytdl.probe 와 같지만 ffmpeg 없는 웹 서버용 (영상+음성이 한 파일인 형식 · 사진 · M4A 만)"""
     import yt_dlp
     o = _opts(ck, skip_download=True, extract_flat='in_playlist', noplaylist=not playlist, playlistend=MAX_ITEMS)
-    with yt_dlp.YoutubeDL(o) as y:
-        info = y.sanitize_info(y.extract_info(url, download=False))
+    y, raw = _extract(url, o)
+    with y:
+        info = y.sanitize_info(raw)
     res = {'title': (info.get('title') or info.get('id') or '')[:300], 'uploader': (info.get('uploader') or info.get('channel') or '')[:120],
            'duration': info.get('duration'), 'thumbnail': ytdl._thumb(info), 'site': info.get('extractor_key') or '',
            'page': info.get('webpage_url') or url}
@@ -255,8 +279,9 @@ def _plan(body, session):
         try:
             o = _opts(ck, skip_download=True, noplaylist=not info.get('playlist'), playlistend=MAX_ITEMS,
                       extract_flat='in_playlist')
-            with yt_dlp.YoutubeDL(o) as y:
-                full = y.sanitize_info(y.extract_info(info['url'], download=False))
+            y, raw = _extract(info['url'], o)
+            with y:
+                full = y.sanitize_info(raw)
         except Exception as e:  # noqa: BLE001
             return {'ok': False, 'error': ytdl.friendly(e)}, 400
     title = filename or full.get('title') or full.get('id') or 'download'
@@ -305,15 +330,16 @@ def dl(t: str = ''):
     import yt_dlp
     from yt_dlp.networking import Request as YReq
     ytdl.available()
-    y = yt_dlp.YoutubeDL(_opts(_Cookies(''), skip_download=True, noplaylist=True))
+    base = _opts(_Cookies(''), skip_download=True, noplaylist=True)
+    y = yt_dlp.YoutubeDL(base)
     try:
         if p['m'] == 'd':
             if not _public_host(p['u']):
                 return Response('이 주소는 받을 수 없어요.', status_code=400, media_type='text/plain; charset=utf-8')
             url, headers, size = p['u'], p.get('h') or {}, None
         else:
-            y.params['format'] = _fmt_spec(p.get('o') or 'best')
-            info = y.extract_info(p['u'], download=False)
+            y.close()
+            y, info = _extract(p['u'], {**base, 'format': _fmt_spec(p.get('o') or 'best')})
             if info.get('requested_formats'):
                 info = info['requested_formats'][0]
             url, headers = info['url'], info.get('http_headers') or {}
