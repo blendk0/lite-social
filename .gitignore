@@ -2,3 +2,8 @@ build/
 dist/
 __pycache__/
 web/fonts/
+site/app/app.js
+site/app/app.css
+site/app/img/
+site/app/fonts/
+server/.vercel/

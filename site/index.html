@@ -40,6 +40,8 @@ header.top nav a:hover { color: var(--ink); }
 .btn-dl:active { transform: translateY(1px); }
 .btn-dl svg { width: 18px; height: 18px; }
 .get small { color: var(--muted); font-size: 13.5px; line-height: 1.5; }
+.also { margin-top: 14px; font-size: 14px; color: var(--muted); }
+.also a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
 
 /* 히어로 데모: 앱 화면 그대로의 흐름 */
 .demo { border: 1px solid var(--line-2); border-radius: 6px; background: var(--card); padding: 16px; box-shadow: 0 24px 48px -32px rgba(0,0,0,.35); }
@@ -125,21 +127,22 @@ footer .wrap { display: flex; flex-wrap: wrap; gap: 8px 24px; }
 <body>
 <header class="wrap top">
   <img src="icon.png" alt="" width="24" height="24"><b>LITE Social</b>
-  <nav aria-label="페이지 안 이동"><a href="#sites">지원 사이트</a><a href="#follow">맞팔 분석</a><a href="#faq">자주 묻는 질문</a><a href="https://github.com/blendk0/lite-social">GitHub</a></nav>
+  <nav aria-label="페이지 안 이동"><a href="app/"><b>바로 쓰기</b></a><a href="#sites">지원 사이트</a><a href="#follow">맞팔 분석</a><a href="#faq">자주 묻는 질문</a><a href="https://github.com/blendk0/lite-social">GitHub</a></nav>
 </header>
 
 <main>
   <div class="wrap hero">
     <div>
       <h1>링크 붙여 넣고,<br>화질 고르면 끝.</h1>
-      <p>YouTube, Instagram(스토리 하이라이트 포함), X, TikTok 영상과 사진을 내려받는 Windows 앱이에요. 광고도 대기열도 파일 크기 제한도 없고, PC에 설치한 뒤에는 같은 Wi-Fi의 휴대폰에서도 열어 쓸 수 있어요.</p>
+      <p>YouTube, Instagram(스토리 하이라이트 포함), X, TikTok 영상과 사진을 내려받아요. <b>설치 없이 이 사이트에서 바로</b> 쓸 수 있고, PC · 휴대폰 어디서든 받은 파일은 그 기기의 다운로드 폴더에 저장돼요. 광고도 파일 크기 제한도 없어요.</p>
       <div class="get">
-        <a class="btn-dl" href="https://github.com/blendk0/lite-social/releases/latest/download/LITESocial-Setup.exe">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>
-          Windows용 내려받기
+        <a class="btn-dl" href="app/">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+          설치 없이 바로 쓰기
         </a>
-        <small>Windows 10, 11 (64비트)<br>무료, 관리자 권한 필요 없음</small>
+        <small>PC · 휴대폰 브라우저 그대로<br>무료, 가입 · 설치 없음</small>
       </div>
+      <p class="also"><a href="https://github.com/blendk0/lite-social/releases/latest/download/LITESocial-Setup.exe">Windows 앱 내려받기</a> · 4K · 1080p 합치기 · MP3 변환이 필요할 때</p>
     </div>
 
     <div class="demo" role="img" aria-label="앱 화면 예시: YouTube 링크를 확인하면 1080p, 720p, MP3 버튼이 나오고 내려받기가 진행된다">

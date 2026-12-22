@@ -3,7 +3,7 @@ name: pages
 on:
   push:
     branches: [main]
-    paths: ['site/**', '.github/workflows/pages.yml']
+    paths: ['site/**', 'web/**', '.github/workflows/pages.yml']
   workflow_dispatch:
 
 permissions:
@@ -23,6 +23,18 @@ jobs:
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
+      - name: Web app (same screen as the desktop app + site/app/web.js)
+        run: |
+          cp web/app.js web/app.css site/app/
+          mkdir -p site/app/img site/app/fonts
+          cp web/img/icon.png site/app/img/
+          v=1.3.9
+          curl -fsSL -o pretendard.zip "https://github.com/orioncactus/pretendard/releases/download/v$v/Pretendard-$v.zip"
+          unzip -q pretendard.zip -d pretendard
+          for w in Regular Medium SemiBold Bold; do
+            f=$(find pretendard -name "Pretendard-$w.ttf" | head -1); [ -n "$f" ] || f=$(find pretendard -name "Pretendard-$w.otf" | head -1)
+            cp "$f" "site/app/fonts/Pretendard-$w.ttf"
+          done
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

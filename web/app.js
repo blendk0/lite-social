@@ -200,7 +200,7 @@ function renderResult() {
 function emptyState() {
   return h('div', { class: 'empty' },
     h('h1', {}, '나를 팔로우하지 않는 계정을 찾아요'),
-    h('p', {}, 'Instagram · Threads 에서 직접 내려받은 계정 데이터로 계산해요. 로그인하지 않고, 파일은 이 PC 밖으로 나가지 않아요.'),
+    h('p', {}, 'Instagram · Threads 에서 직접 내려받은 계정 데이터로 계산해요. 로그인하지 않고, 파일은 이 기기 밖으로 나가지 않아요.'),
     h('ol', { class: 'steps' },
       h('li', {}, h('i', {}, '01'), h('span', {}, '계정 센터 → 내 정보 다운로드에서 "팔로워 및 팔로잉"을 JSON 또는 HTML 로 요청')),
       h('li', {}, h('i', {}, '02'), h('span', {}, '받은 ZIP 이나 followers_1 · following 파일을 왼쪽에 넣기')),
@@ -405,9 +405,9 @@ function renderJobs() {
         acts.append(h('a', { class: 'btn btn--sm', href: `/api/file?id=${encodeURIComponent(j.id)}&i=${i}`, download: '' }, icon(I.down), n > 1 ? `${i + 1}` : '휴대폰에 저장'));
       }
     }
-    const size = j.total ? `${fmtMB(j.got)} / ${fmtMB(j.total)}` : fmtMB(j.got);
+    const size = j.got == null ? '' : j.total ? `${fmtMB(j.got)} / ${fmtMB(j.total)}` : fmtMB(j.got);
     const li = h('li', { class: 'job' }, h('div', { class: 'job-name', title: j.path || j.name }, j.name), acts,
-      h('div', { class: 'job-meta', title: j.url }, `${j.phase ? j.phase + ' · ' : ''}${size} · ${j.url}`));
+      h('div', { class: 'job-meta', title: j.url }, [j.phase, size, j.url].filter(Boolean).join(' · ')));
     if (live) {
       const p = h('div', { class: `prog ${j.total ? '' : 'prog--open'}`, role: 'progressbar', 'aria-label': `${j.name} 받는 중`,
         'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-valuenow': j.total ? Math.round(j.got / j.total * 100) : null });
