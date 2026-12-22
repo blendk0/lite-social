@@ -446,11 +446,11 @@ def clean_parts(folder, older=0):
     try:
         for f in os.listdir(folder):
             p = os.path.join(folder, f)
-            if f.endswith(PARTDIR) and os.path.isdir(p) and time.time() - os.path.getmtime(p) >= older:
+            if f.endswith(PARTDIR) and os.path.isdir(p) and (older <= 0 or time.time() - os.path.getmtime(p) >= older):
                 shutil.rmtree(p, ignore_errors=True)
                 n += 1
             elif f.endswith(PART):
-                if time.time() - os.path.getmtime(p) >= older:
+                if older <= 0 or time.time() - os.path.getmtime(p) >= older:   # 시각이 살짝 미래로 찍혀도 0 이면 지움
                     try:
                         os.remove(p)
                         n += 1
