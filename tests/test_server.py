@@ -127,14 +127,96 @@ class Server(unittest.TestCase):
             server.make_server(server.App(settings=self.app.settings), self.app.port)
 
     def test_settings(self):
-        st, r, _ = self.req('POST', '/api/settings', {'max_mb': 99999})
-        self.assertEqual(st, 400)
         st, r, _ = self.req('POST', '/api/settings', {'folder': '\\\\server\\share'})
         self.assertEqual(st, 400)
-        st, r, _ = self.req('POST', '/api/settings', {'max_mb': 500})
-        self.assertEqual((st, r['settings']['max_mb']), (200, 500))
+        st, r, _ = self.req('POST', '/api/settings', {'max_mb': 500})       # 크기 한도는 없어짐 → 무시
+        self.assertEqual(st, 200)
+        self.assertNotIn('max_mb', r['settings'])
         st, r, _ = self.req('GET', '/api/state')
         self.assertNotIn('users', json.dumps(r))
+        self.assertNotIn('token', r['settings'])
+        self.assertFalse(r['remote'])
+        self.assertIn('phone', r)
+
+    def test_default_folder_migration(self):
+        from lsocial import paths
+        p = os.path.join(self.tmp, 'old.json')
+        with open(p, 'w', encoding='utf-8') as f:
+            json.dump({'folder': paths.old_default_downloads(), 'max_mb': 100}, f)
+        s = server.Settings(p)
+        self.assertEqual(s.get()['folder'], paths.default_downloads())
+        self.assertGreaterEqual(len(s.token()), 20)
+        with open(p, encoding='utf-8') as f:
+            self.assertEqual(json.load(f)['token'], s.token())       # 다시 켜도 같은 휴대폰 주소
+
+
+class Phone(unittest.TestCase):
+    """같은 Wi-Fi 의 휴대폰 접속: 열쇠 · Host · 막힌 기능."""
+
+    @classmethod
+    def setUpClass(cls):
+        ips = server.lan_ips()
+        if not ips:
+            raise unittest.SkipTest('내부망 주소 없음')
+        cls.ip = ips[0]
+        cls.tmp = tempfile.mkdtemp(prefix='lstest-lan-')
+        st = server.Settings(os.path.join(cls.tmp, 'settings.json'))
+        st.set(folder=os.path.join(cls.tmp, 'dl'), lan=True)
+        cls.app = server.App(settings=st)
+        cls.srv = server.make_server(cls.app, 0)
+        threading.Thread(target=cls.srv.serve_forever, daemon=True).start()
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.srv.shutdown()
+        shutil.rmtree(cls.tmp, ignore_errors=True)
+
+    def req(self, method, path, body=None, cookie=None, host=None, origin=None):
+        c = http.client.HTTPConnection(self.ip, self.app.port, timeout=10)
+        h = {'Host': host or f'{self.ip}:{self.app.port}'}
+        if cookie:
+            h['Cookie'] = f'ls_k={cookie}'
+        if method == 'POST':
+            h['X-LS'] = '1'
+            h['Content-Type'] = 'application/json'
+            body = json.dumps(body or {}).encode()
+        if origin:
+            h['Origin'] = origin
+        c.request(method, path, body=body, headers=h)
+        r = c.getresponse()
+        data = r.read()
+        c.close()
+        return r.status, data, r
+
+    def test_key_flow(self):
+        tok = self.app.settings.token()
+        self.assertEqual(self.req('GET', '/')[0], 401)
+        self.assertEqual(self.req('GET', '/api/state')[0], 401)
+        self.assertEqual(self.req('GET', '/?k=wrong')[0], 401)
+        st, _, r = self.req('GET', f'/?k={tok}')
+        self.assertEqual(st, 302)
+        self.assertIn('HttpOnly', r.getheader('Set-Cookie'))
+        st, data, _ = self.req('GET', '/api/state', cookie=tok)
+        self.assertEqual(st, 200)
+        d = json.loads(data)
+        self.assertTrue(d['remote'])
+        self.assertNotIn('phone', d)
+        self.assertNotIn(tok, data.decode())
+        self.assertEqual(self.req('GET', '/api/phone.svg', cookie=tok)[0], 404)
+        self.assertEqual(self.req('POST', '/api/media/check', {'url': 'https://youtu.be/x'}, cookie=tok)[0], 200)
+        for p in ('/api/quit', '/api/settings', '/api/open-folder', '/api/phone'):
+            self.assertEqual(self.req('POST', p, {'folder': 'C:\\'}, cookie=tok)[0], 403, p)
+        self.assertEqual(self.req('POST', '/api/media/check', {'url': 'x'}, cookie=tok, origin='http://evil.example')[0], 403)
+        self.assertEqual(self.req('GET', '/api/state', cookie=tok, host='evil.example')[0], 421)
+        self.assertEqual(self.req('GET', '/api/file?id=nope', cookie=tok)[0], 404)
+
+    def test_lan_off(self):
+        tok = self.app.settings.token()
+        self.app.settings.set(lan=False)
+        try:
+            self.assertEqual(self.req('GET', '/api/state', cookie=tok)[0], 421)
+        finally:
+            self.app.settings.set(lan=True)
 
 
 if __name__ == '__main__':

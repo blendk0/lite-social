@@ -87,7 +87,7 @@ def main():
         app.downloads.cancel(j['id'])
     srv.shutdown()
     threading.Event().wait(0.5)
-    media.clean_parts(folder)
+    media.clean_parts(app.settings.get()['folder'])
     server.log.info('끝')
 
 

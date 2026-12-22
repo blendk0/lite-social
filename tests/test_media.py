@@ -118,6 +118,9 @@ class FileHandler(http.server.BaseHTTPRequestHandler):
         p = self.path.split('?')[0]
         if p == '/clip.mp4':
             return self._ok(MP4, 'video/mp4')
+        if p == '/pic.jpg':
+            big = self.path.endswith('?big')
+            return self._ok(PNG_OR_JPG if big else b'\xff\xd8\xff\xe0small', 'image/jpeg')
         if p == '/pic':
             return self._ok(PNG, 'application/octet-stream', disposition='attachment; filename="photo.png"')
         if p == '/fake.mp4':
@@ -288,6 +291,70 @@ class Download(unittest.TestCase):
         open(os.path.join(self.dir, 'keep.mp4'), 'wb').close()
         self.assertEqual(media.clean_parts(self.dir), 1)
         self.assertEqual(os.listdir(self.dir), ['keep.mp4'])
+
+
+class InstagramHighlight(unittest.TestCase):
+    """스토리 하이라이트: 사진 항목도 버리지 않고 사진 + 영상을 전부 받는다 (Instagram 응답은 가짜로)."""
+
+    @classmethod
+    def setUpClass(cls):
+        if not ytdl.available():
+            raise unittest.SkipTest('yt-dlp 없음')
+        cls.srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), FileHandler)
+        cls.port = cls.srv.server_address[1]
+        threading.Thread(target=cls.srv.serve_forever, daemon=True).start()
+        from yt_dlp.extractor import instagram as ig
+        base = f'http://127.0.0.1:{cls.port}'
+        reels = {'reels': {'highlight:17900': {'title': '여행', 'user': {'full_name': 'Tester'}, 'items': [
+            {'pk': '3001', 'taken_at': 1700000000, 'user': {'username': 'tester', 'pk': '42'},
+             'image_versions2': {'candidates': [{'url': base + '/pic.jpg?big', 'width': 1080, 'height': 1920},
+                                                {'url': base + '/pic.jpg?small', 'width': 320, 'height': 568}]}},
+            {'pk': '3002', 'taken_at': 1700000100, 'user': {'username': 'tester', 'pk': '42'},
+             'video_versions': [{'url': base + '/clip.mp4', 'width': 720, 'height': 1280, 'type': 101}],
+             'image_versions2': {'candidates': [{'url': base + '/pic.jpg?thumb', 'width': 720, 'height': 1280}]}},
+        ]}}}
+        cls.orig = (ig.InstagramStoryIE._download_webpage, ig.InstagramStoryIE._download_json)
+        ig.InstagramStoryIE._download_webpage = lambda self, *a, **k: '"user":{"pk":"42","username":"tester"}'
+        ig.InstagramStoryIE._download_json = lambda self, *a, **k: reels
+        cls.ig = ig
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.ig.InstagramStoryIE._download_webpage, cls.ig.InstagramStoryIE._download_json = cls.orig
+        cls.srv.shutdown()
+
+    URL = 'https://www.instagram.com/stories/highlights/17900/'
+
+    def test_probe_counts_photos(self):
+        info = media.classify(self.URL)
+        self.assertEqual((info['kind'], info['engine']), ('highlight', 'page'))
+        m = ytdl.probe(self.URL)
+        self.assertTrue(m['playlist'])
+        self.assertEqual(m['count'], 2)
+        self.assertEqual(m['mix'], {'images': 1, 'videos': 1})
+        self.assertEqual([o['id'] for o in m['options']], ['best'])
+
+    def test_download_all(self):
+        d = tempfile.mkdtemp(prefix='lstest-ig-')
+        try:
+            dl = media.Downloads()
+            j = dl.start(self.URL, d, '', None, option='best', playlist=True)
+            end = time.time() + 30
+            while time.time() < end and dl.get(j['id'])['state'] in ('queued', 'running', 'processing'):
+                time.sleep(0.1)
+            cur = dl.get(j['id'])
+            self.assertEqual(cur['state'], 'done', cur['error'])
+            names = sorted(os.listdir(d))
+            self.assertEqual(len(names), 2, names)
+            self.assertTrue(names[0].endswith('.jpg') and names[1].endswith('.mp4'), names)
+            with open(os.path.join(d, names[0]), 'rb') as f:
+                self.assertEqual(f.read(), PNG_OR_JPG)          # 가장 큰 사진(?big)을 받음
+            self.assertEqual(len(cur['paths']), 2)
+        finally:
+            shutil.rmtree(d, ignore_errors=True)
+
+
+PNG_OR_JPG = b'\xff\xd8\xff\xe0BIGJPEG' + b'0' * 64
 
 
 if __name__ == '__main__':

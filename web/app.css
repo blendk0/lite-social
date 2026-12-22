@@ -249,3 +249,19 @@ select.inp { width: auto; padding-right: 28px; }
 .opt--main:hover { background: var(--ink-2); }
 .opt:focus-visible { outline: 2px solid var(--yellow); outline-offset: 2px; }
 @media (max-width: 640px) { .pv { grid-template-columns: 1fr; } .pv-thumb { width: 100%; } }
+/* 휴대폰에서 쓰기 */
+.phone { display: grid; grid-template-columns: 180px 1fr; gap: 20px; align-items: start; }
+.phone-qr { width: 180px; height: 180px; border-radius: var(--r); border: 1px solid var(--line); background: #fff; display: block; }
+.phone-info { display: grid; gap: 10px; min-width: 0; }
+.phone-info code { word-break: break-all; background: var(--soft); padding: 4px 8px; border-radius: var(--r); }
+.check { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; cursor: pointer; }
+.check input { width: 18px; height: 18px; accent-color: var(--ink); }
+a.btn { text-decoration: none; }
+.job-acts { flex-wrap: wrap; }
+@media (max-width: 640px) {
+  .phone { grid-template-columns: 1fr; }
+  .job-acts .btn, .opt { min-height: 40px; }
+  .opts .opt { flex: 1 1 140px; justify-content: space-between; }
+  .inp, select.inp { font-size: 16px; }  /* iOS 확대 방지 */
+}
+body.remote #phone-block { display: none; }

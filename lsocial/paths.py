@@ -21,8 +21,30 @@ def data_dir():
     return os.environ.get('LSOCIAL_DATA') or os.path.join(root, APP_NAME)
 
 
-def default_downloads():
+def old_default_downloads():
+    """1.1.0 까지의 기본값 (다운로드\\LITE Social) — 이 값이면 새 기본값으로 옮긴다."""
     return os.path.join(os.path.expanduser('~'), 'Downloads', APP_NAME)
+
+
+def default_downloads():
+    """이 PC 의 '다운로드' 폴더 (D: 등으로 옮겼으면 옮긴 곳)."""
+    try:
+        import ctypes
+        from ctypes import wintypes
+
+        class GUID(ctypes.Structure):
+            _fields_ = [('a', wintypes.DWORD), ('b', wintypes.WORD), ('c', wintypes.WORD), ('d', ctypes.c_ubyte * 8)]
+
+        fid = GUID(0x374DE290, 0x123F, 0x4565, (ctypes.c_ubyte * 8)(0x91, 0x64, 0x39, 0xC4, 0x92, 0x5E, 0x46, 0x7B))  # FOLDERID_Downloads
+        out = ctypes.c_wchar_p()
+        if ctypes.windll.shell32.SHGetKnownFolderPath(ctypes.byref(fid), 0, None, ctypes.byref(out)) == 0:
+            p = out.value
+            ctypes.windll.ole32.CoTaskMemFree(out)
+            if p and os.path.isdir(p):
+                return p
+    except (AttributeError, OSError, ValueError):
+        pass
+    return os.path.join(os.path.expanduser('~'), 'Downloads')
 
 
 def version():

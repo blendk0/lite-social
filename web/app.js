@@ -312,6 +312,7 @@ function pageCard(info) {
   const name = h('input', { class: 'inp', id: 'dl-name', placeholder: m.playlist ? '재생목록은 영상 제목으로 저장해요' : (m.title || '영상 제목으로 저장'), spellcheck: 'false', maxlength: '120', disabled: m.playlist || null });
   const msg = h('span', { class: 'small' });
   const vids = m.options.filter((o) => o.kind === 'video'), auds = m.options.filter((o) => o.kind === 'audio');
+  const alls = m.options.filter((o) => o.kind === 'all' || o.kind === 'image');
   const go = async (o, btn) => {
     btn.disabled = true; msg.textContent = ''; msg.style.color = '';
     try {
@@ -329,13 +330,14 @@ function pageCard(info) {
   };
   const card = h('div', { class: 'verdict verdict--page' },
     h('div', { class: 'verdict-head' }, h('span', { class: 'plat' }, PLAT[info.platform] || m.site || info.platform),
-      h('span', { class: 'kind' }, m.playlist ? `재생목록 · ${m.count}개` : info.label), h('span', { class: 'tag tag--ok' }, '내려받기 가능')),
+      h('span', { class: 'kind' }, m.playlist ? `${info.platform === 'instagram' ? info.label : '재생목록'} · ${m.count}개` : info.label), h('span', { class: 'tag tag--ok' }, '내려받기 가능')),
     h('div', { class: 'pv' },
       thumb ? h('img', { class: 'pv-thumb', src: thumb, alt: '', referrerpolicy: 'no-referrer', loading: 'lazy' }) : h('div', { class: 'pv-thumb pv-thumb--none' }),
       h('div', { class: 'pv-info' },
         h('b', { class: 'pv-title' }, m.title || '(제목 없음)'),
-        h('span', { class: 'faint small' }, [m.uploader, fmtDur(m.duration)].filter(Boolean).join(' · ')),
+        h('span', { class: 'faint small' }, [m.uploader, fmtDur(m.duration), m.mix ? `사진 ${m.mix.images}장 · 영상 ${m.mix.videos}개` : ''].filter(Boolean).join(' · ')),
         info.reason ? h('span', { class: 'faint small' }, info.reason) : null)),
+    alls.length ? h('div', { class: 'opt-group' }, h('small', { class: 'faint' }, '원본 그대로'), h('div', { class: 'opts' }, ...alls.map((o) => optBtn(o, true)))) : null,
     vids.length ? h('div', { class: 'opt-group' }, h('small', { class: 'faint' }, '동영상 (MP4)'), h('div', { class: 'opts' }, ...vids.map((o, i) => optBtn(o, i === 0)))) : null,
     auds.length ? h('div', { class: 'opt-group' }, h('small', { class: 'faint' }, '음성만'), h('div', { class: 'opts' }, ...auds.map((o) => optBtn(o, false)))) : null,
     h('div', { class: 'field', style: 'margin:0' }, h('label', { for: 'dl-name' }, '파일 이름 (비우면 제목)'), name,
@@ -373,7 +375,7 @@ function downloadForm(info) {
   const form = h('form', { class: 'dl-form' },
     h('p', {}, `${info.host} 의 ${info.label}이에요. 받은 뒤 파일 내용이 실제 동영상 · 오디오 · 이미지인지 확인하고, 아니면 지워요.`),
     h('div', { class: 'field', style: 'margin:0' }, h('label', { for: 'dl-name' }, '파일 이름'), name,
-      h('small', { class: 'faint' }, `저장 위치: ${M.settings?.folder || '(설정 확인)'} · 같은 이름이 있으면 (2), (3)을 붙여요 · 최대 ${fmtN(M.settings?.max_mb || 0)} MB`)),
+      h('small', { class: 'faint' }, `저장 위치: ${M.settings?.folder || '(설정 확인)'} · 같은 이름이 있으면 (2), (3)을 붙여요`)),
     h('div', { class: 'row' }, btn, msg));
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -396,7 +398,13 @@ function renderJobs() {
     const live = ['running', 'queued', 'processing'].includes(j.state);
     const acts = h('div', { class: 'job-acts' }, h('span', { class: `tag ${cls}` }, label));
     if (live) acts.append(h('button', { class: 'btn btn--sm', type: 'button', onclick: () => api('/api/media/cancel', { id: j.id }).then(pollJobs) }, '취소'));
-    if (j.state === 'done') acts.append(h('button', { class: 'btn btn--sm', type: 'button', onclick: () => api('/api/open-folder', { path: j.path }) }, icon(I.folder), '폴더에서 보기'));
+    if (j.state === 'done' && !M.remote) acts.append(h('button', { class: 'btn btn--sm', type: 'button', onclick: () => api('/api/open-folder', { path: j.path }) }, icon(I.folder), '폴더에서 보기'));
+    if (j.state === 'done' && M.remote) {
+      const n = (j.paths || []).length || 1;
+      for (let i = 0; i < Math.min(n, 30); i++) {
+        acts.append(h('a', { class: 'btn btn--sm', href: `/api/file?id=${encodeURIComponent(j.id)}&i=${i}`, download: '' }, icon(I.down), n > 1 ? `${i + 1}` : '휴대폰에 저장'));
+      }
+    }
     const size = j.total ? `${fmtMB(j.got)} / ${fmtMB(j.total)}` : fmtMB(j.got);
     const li = h('li', { class: 'job' }, h('div', { class: 'job-name', title: j.path || j.name }, j.name), acts,
       h('div', { class: 'job-meta', title: j.url }, `${j.phase ? j.phase + ' · ' : ''}${size} · ${j.url}`));
@@ -423,12 +431,41 @@ async function pollJobs() {
 }
 $('#clear-jobs').addEventListener('click', () => api('/api/media/clear', {}).then(pollJobs));
 
-function fillSettings(s) { M.settings = s; $('#set-folder').value = s.folder; $('#set-max').value = s.max_mb; $('#set-cookies').value = s.cookies || ''; }
+function fillSettings(s) { M.settings = s; $('#set-folder').value = s.folder; $('#set-cookies').value = s.cookies || ''; }
+function fillPhone(p) {
+  const blk = $('#phone-block');
+  if (!p) { blk.hidden = true; return; }
+  blk.hidden = false;
+  $('#phone-on').checked = !!p.on;
+  const qr = $('#phone-qr');
+  qr.hidden = !p.url;
+  if (p.url) qr.src = `/api/phone.svg?t=${Date.now()}`;
+  $('#phone-url').textContent = p.url || (p.on ? (p.bound ? '이 PC 가 Wi-Fi · 랜에 연결되어 있지 않아요' : 'LITE Social 을 끝냈다가 다시 켜면 휴대폰 주소가 생겨요') : '꺼져 있어요');
+  $('#phone-copy').disabled = !p.url; $('#phone-new').disabled = !p.on;
+  M.phone = p;
+}
+$('#phone-on').addEventListener('change', async (e) => {
+  try { const d = await api('/api/phone', { lan: e.target.checked }); fillPhone(d.phone); } catch (err) { toast(err.message); }
+});
+$('#phone-new').addEventListener('click', async () => {
+  if (!confirm('새 열쇠를 만들면 지금 휴대폰에 열린 화면은 다시 QR 코드로 들어와야 해요. 만들까요?')) return;
+  try { const d = await api('/api/phone', { new_token: true }); fillPhone(d.phone); toast('새 주소를 만들었어요'); } catch (err) { toast(err.message); }
+});
+$('#phone-copy').addEventListener('click', () => M.phone?.url && copyText(M.phone.url, '휴대폰 주소'));
+function applyRemote() {
+  if (!M.remote) return;
+  document.body.classList.add('remote');
+  $('#quit').hidden = true;
+  const loc = document.querySelector('.local');
+  loc.lastChild.textContent = 'PC 에 연결됨'; loc.title = '이 화면은 PC 의 LITE Social 에 연결돼 있어요. 받은 파일은 PC 의 저장 폴더에 저장돼요';
+  for (const el of document.querySelectorAll('#settings-form input, #settings-form select, #settings-form button')) el.disabled = true;
+  $('#set-msg').textContent = '저장 설정은 PC 화면에서 바꿀 수 있어요';
+}
 $('#settings-form').addEventListener('submit', async (e) => {
   e.preventDefault();
   const msg = $('#set-msg');
   try {
-    const d = await api('/api/settings', { folder: $('#set-folder').value, max_mb: parseInt($('#set-max').value, 10), cookies: $('#set-cookies').value });
+    const d = await api('/api/settings', { folder: $('#set-folder').value, cookies: $('#set-cookies').value });
     fillSettings(d.settings); msg.textContent = '저장했어요'; msg.style.color = '';
   } catch (err) { msg.textContent = err.message; msg.style.color = 'var(--bad)'; }
 });
@@ -444,7 +481,9 @@ $('#quit').addEventListener('click', async () => {
 (async function init() {
   try {
     const d = await api('/api/state');
-    fillSettings(d.settings); M.jobs = d.jobs; renderJobs();
+    M.remote = !!d.remote;
+    fillSettings(d.settings); fillPhone(d.phone); applyRemote(); M.jobs = d.jobs; renderJobs();
+    if (M.jobs.some((j) => ['running', 'queued', 'processing'].includes(j.state))) pollJobs();
   } catch (e) { toast(e.message); }
   renderFiles(); renderResult();
   showTab(location.hash === '#media' ? 'media' : 'follow');

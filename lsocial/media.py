@@ -214,7 +214,12 @@ class Downloads:
         with self.lock:
             return [dict(j, cancel=None) for j in sorted(self.jobs.values(), key=lambda j: -j['started'])][:50]
 
-    def start(self, url, folder, filename, max_bytes, option='', playlist=False, cookies='', title=''):
+    def get(self, jid):
+        with self.lock:
+            j = self.jobs.get(str(jid or ''))
+            return dict(j, cancel=None) if j else None
+
+    def start(self, url, folder, filename, max_bytes=None, option='', playlist=False, cookies='', title=''):
         info = classify(url)
         if not info['downloadable']:
             raise ValueError(info['reason'] or '내려받을 수 없는 링크예요.')
@@ -245,7 +250,7 @@ class Downloads:
                 stem, name = '', safe_name(filename or info['suggested'])
             job = {'id': jid, 'url': netguard.redact(info['url']), 'host': info['host'], 'folder': folder,
                    'name': name, 'state': 'queued', 'got': 0, 'total': None, 'phase': '', 'option': option,
-                   'error': '', 'path': '', 'kind': '', 'started': time.time(), 'ended': None, 'cancel': False}
+                   'error': '', 'path': '', 'paths': [], 'kind': '', 'started': time.time(), 'ended': None, 'cancel': False}
             self.jobs[jid] = job
         if page:
             args, target = (job, info['url'], option, stem, bool(playlist), cookies, max_bytes), self._run_page
@@ -268,8 +273,6 @@ class Downloads:
                 tot = d.get('total_bytes') or d.get('total_bytes_estimate')
                 prev = sum(v for k, v in done_bytes.items() if k != fn)
                 got = prev + cur
-                if got > max_bytes:
-                    raise yt_dlp.utils.DownloadError(f'파일이 한도({_mb(max_bytes)})를 넘어서 멈췄어요.')
                 info = d.get('info_dict') or {}
                 n, idx = info.get('n_entries'), info.get('playlist_index')
                 part = '영상' if (info.get('vcodec') or 'none') != 'none' else '음성'
@@ -313,14 +316,12 @@ class Downloads:
             ext = os.path.splitext(moved[0])[1].lower()
             kind = MEDIA_EXT.get(ext, 'video')
             name = os.path.basename(moved[0]) if len(moved) == 1 else f'{len(moved)}개 파일 · {os.path.basename(moved[0])} 외'
-            self._set(job, state='done', path=moved[0], name=name, kind=kind, got=total, total=total, phase='', ended=time.time())
+            self._set(job, state='done', path=moved[0], paths=moved, name=name, kind=kind, got=total, total=total, phase='', ended=time.time())
             self.log(f'done page {job["url"]} -> {len(moved)} files {total}B')
         except (InterruptedError, yt_dlp.utils.DownloadCancelled):
             self._set(job, state='canceled', error='취소했어요.', phase='', ended=time.time())
         except Exception as e:  # noqa: BLE001  yt-dlp 오류는 종류가 많음 → 한국어 안내로
             msg = str(e) if isinstance(e, (IOError, OSError)) and not isinstance(e, yt_dlp.utils.YoutubeDLError) and e.args and isinstance(e.args[0], str) else ytdl.friendly(e)
-            if '한도' in str(e):
-                msg = re.sub(r'^.*?(파일이 한도)', r'\1', re.sub(r'^ERROR:\s*', '', str(e)))
             self._set(job, state='failed', error=msg, phase='', ended=time.time())
             self.log(f'fail page {job["url"]}: {str(e)[:300]!r}')
         finally:
@@ -362,7 +363,7 @@ class Downloads:
                 raise IOError(f'미디어 파일이 아니에요 (서버가 알려 준 형식: {ctype[:60]}).')
             total = resp.getheader('Content-Length')
             total = int(total) if total and total.isdigit() else None
-            if total is not None and total > max_bytes:
+            if max_bytes and total is not None and total > max_bytes:
                 raise IOError(f'파일이 {_mb(total)} 로 한도({_mb(max_bytes)})를 넘어요.')
             free = shutil.disk_usage(job['folder']).free
             if total is not None and total + 200 * 1024 * 1024 > free:
@@ -380,7 +381,7 @@ class Downloads:
                     if not buf:
                         break
                     got += len(buf)
-                    if got > max_bytes:
+                    if max_bytes and got > max_bytes:
                         raise IOError(f'파일이 한도({_mb(max_bytes)})를 넘어서 멈췄어요.')
                     if len(head) < 64:
                         head += buf[:64 - len(head)]
@@ -400,7 +401,7 @@ class Downloads:
             with self.lock:                      # 같은 이름 확인과 바꾸기를 한 번에
                 dest = unique_path(job['folder'], name)
                 os.replace(part, dest)
-            self._set(job, state='done', path=dest, name=os.path.basename(dest), kind=kind, got=got, ended=time.time())
+            self._set(job, state='done', path=dest, paths=[dest], name=os.path.basename(dest), kind=kind, got=got, ended=time.time())
             self.log(f'done {job["url"]} -> {os.path.basename(dest)} {got}B')
         except InterruptedError as e:
             self._set(job, state='canceled', error=str(e), ended=time.time())

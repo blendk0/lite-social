@@ -111,7 +111,9 @@ footer .wrap { display: flex; flex-wrap: wrap; gap: 8px 24px; }
 }
 @media (max-width: 520px) {
   .wrap { padding: 0 16px; }
-  header.top nav { display: none; }
+  header.top nav { gap: 14px; overflow-x: auto; white-space: nowrap; font-size: 13px; }
+  header.top { flex-wrap: wrap; }
+  .btn-dl { width: 100%; justify-content: center; }
   .pv { grid-template-columns: 96px 1fr; }
   table.sites thead { display: none; }
   table.sites tr { display: grid; padding: 12px 0; border-bottom: 1px solid var(--line); }
@@ -130,7 +132,7 @@ footer .wrap { display: flex; flex-wrap: wrap; gap: 8px 24px; }
   <div class="wrap hero">
     <div>
       <h1>링크 붙여 넣고,<br>화질 고르면 끝.</h1>
-      <p>YouTube, Instagram, X, TikTok 영상을 MP4나 MP3로 내려받는 Windows 앱이에요. 광고도 대기열도 없이 이 PC에서 바로 받아요.</p>
+      <p>YouTube, Instagram(스토리 하이라이트 포함), X, TikTok 영상과 사진을 내려받는 Windows 앱이에요. 광고도 대기열도 파일 크기 제한도 없고, PC에 설치한 뒤에는 같은 Wi-Fi의 휴대폰에서도 열어 쓸 수 있어요.</p>
       <div class="get">
         <a class="btn-dl" href="https://github.com/blendk0/lite-social/releases/latest/download/LITESocial-Setup.exe">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>
@@ -164,13 +166,13 @@ footer .wrap { display: flex; flex-wrap: wrap; gap: 8px 24px; }
         <thead><tr><th>사이트</th><th>링크 종류</th><th>받는 형식</th></tr></thead>
         <tbody>
           <tr><td>YouTube</td><td>동영상, Shorts, 라이브 다시보기, 재생목록 전체</td><td>MP4 144p부터 4K까지, MP3, M4A</td></tr>
-          <tr><td>Instagram</td><td>릴스, 게시물 영상, 스토리</td><td>MP4, MP3</td></tr>
+          <tr><td>Instagram</td><td>릴스, 게시물(사진, 여러 장), 스토리, 스토리 하이라이트</td><td>MP4, JPG, MP3</td></tr>
           <tr><td>X (트위터)</td><td>게시물 영상, GIF</td><td>MP4, MP3</td></tr>
           <tr><td>TikTok</td><td>동영상, 짧은 공유 링크</td><td>MP4, MP3</td></tr>
           <tr><td>그 밖의 사이트</td><td>Facebook, Vimeo, Reddit, Threads 등 1,800여 곳</td><td>MP4, MP3</td></tr>
         </tbody>
       </table>
-      <p class="note">로그인해야 보이는 영상(비공개, 연령 제한, 스토리)은 앱의 저장 설정에서 로그인된 브라우저를 고르면 받을 수 있어요. DRM이 걸린 유료 콘텐츠는 받지 않아요.</p>
+      <p class="note">로그인해야 보이는 영상(비공개, 연령 제한, 스토리, 하이라이트)은 앱의 저장 설정에서 로그인된 브라우저를 고르면 받을 수 있어요. DRM이 걸린 유료 콘텐츠는 받지 않아요.</p>
     </div>
   </section>
 
@@ -197,7 +199,7 @@ footer .wrap { display: flex; flex-wrap: wrap; gap: 8px 24px; }
       <ol class="steps">
         <li><b>설치 파일 실행</b><span>LITESocial-Setup.exe를 열어요. 파란 경고 창이 뜨면 추가 정보를 누른 뒤 실행을 고르세요.</span></li>
         <li><b>링크 붙여 넣기</b><span>앱이 브라우저로 열려요. 미디어 링크 탭에 영상 주소를 붙여 넣고 확인을 눌러요.</span></li>
-        <li><b>화질 고르기</b><span>원하는 화질 버튼을 누르면 다운로드 폴더의 LITE Social 폴더에 저장돼요.</span></li>
+        <li><b>화질 고르기</b><span>원하는 화질 버튼을 누르면 이 PC의 다운로드 폴더에 저장돼요. 하이라이트는 사진과 영상을 전부 한 번에 받아요.</span></li>
       </ol>
     </div>
   </section>
@@ -209,11 +211,16 @@ footer .wrap { display: flex; flex-wrap: wrap; gap: 8px 24px; }
         <dt>설치할 때 "Windows의 PC 보호" 창이 떠요.</dt>
         <dd>코드 서명 인증서가 없는 개인 배포 앱이라 처음 실행할 때 뜨는 안내예요. 추가 정보를 누르고 실행을 고르면 돼요. 소스 코드는 GitHub에서 모두 볼 수 있어요.</dd>
         <dt>내려받은 파일은 어디에 저장되나요?</dt>
-        <dd>기본은 다운로드 폴더 안의 LITE Social 폴더예요. 앱 아래쪽 저장 설정에서 다른 폴더로 바꿀 수 있고, 완료된 항목의 폴더에서 보기 버튼으로 바로 열 수 있어요.</dd>
+        <dd>기본은 이 PC의 다운로드 폴더예요(D: 등으로 옮겼으면 옮긴 곳). 휴대폰에서 받아도 PC의 다운로드 폴더에 저장돼요. 앱 아래쪽 저장 설정에서 다른 폴더로 바꿀 수 있고, 완료된 항목의 폴더에서 보기 버튼으로 바로 열 수 있어요.</dd>
         <dt>Instagram 영상이 "로그인이 필요해요"라며 안 받아져요.</dt>
         <dd>Instagram은 로그인하지 않은 요청을 자주 막아요. 저장 설정의 로그인 쿠키 브라우저에서 Instagram에 로그인된 브라우저를 고른 뒤 다시 확인하세요. Chrome이나 Edge가 안 되면 Firefox를 쓰세요.</dd>
-        <dt>내 영상이나 정보가 어딘가로 전송되나요?</dt>
-        <dd>아니요. 앱은 이 PC 안에서만 열리는 화면(127.0.0.1)으로 동작하고, 영상은 원래 사이트에서 이 PC로 바로 내려받아요. 중간 서버가 없어요.</dd>
+        <dt>휴대폰에서도 쓸 수 있나요?</dt>
+        <dd>네. PC에 LITE Social을 설치해 켠 뒤 미디어 링크 탭 아래의 "휴대폰에서 쓰기" QR 코드를 휴대폰 카메라로 찍으면, 같은 Wi-Fi의 휴대폰 브라우저에서 앱 화면이 열려요. 휴대폰에서 붙여 넣은 링크도 PC의 다운로드 폴더에 받아지고, 완료된 파일은 "휴대폰에 저장" 버튼으로 휴대폰에도 받을 수 있어요. 처음 켤 때 Windows 방화벽 창이 뜨면 개인 네트워크를 허용하세요.</dd>
+        <dt>스토리 하이라이트는 어떻게 받나요?</dt>
+        <dd>Instagram에서 하이라이트를 열고 공유 → 링크 복사(주소가 instagram.com/stories/highlights/숫자/ 모양)를 붙여 넣으세요. 하이라이트 안의 사진은 JPG로, 영상은 MP4로 전부 받아요. 로그인이 필요해서 저장 설정의 로그인 쿠키 브라우저를 먼저 골라야 해요.</dd>
+        <dt>파일 크기 제한이 있나요?</dt>
+        <dd>없어요. 저장 폴더 디스크에 빈 공간만 있으면 돼요.</dd>        <dt>내 영상이나 정보가 어딘가로 전송되나요?</dt>
+        <dd>아니요. 앱은 이 PC와 같은 Wi-Fi 안에서만 열리는 화면으로 동작하고(휴대폰은 QR 주소의 열쇠가 있어야 들어와요), 영상은 원래 사이트에서 이 PC로 바로 내려받아요. 중간 서버가 없어요.</dd>
         <dt>받은 영상을 다시 올려도 되나요?</dt>
         <dd>개인 소장과 감상용으로만 쓰세요. 다른 사람의 영상을 허락 없이 다시 올리거나 배포하면 저작권 침해가 될 수 있어요.</dd>
       </dl>

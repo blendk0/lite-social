@@ -55,7 +55,7 @@
     <section class="main main--media">
       <form class="link" id="link-form" autocomplete="off">
         <label for="link" class="sr">링크</label>
-        <input class="inp inp--lg" id="link" type="url" inputmode="url" placeholder="YouTube · Instagram · X · TikTok 등 영상 링크를 붙여 넣으세요" spellcheck="false">
+        <input class="inp inp--lg" id="link" type="url" inputmode="url" placeholder="YouTube · Instagram(스토리 · 하이라이트) · X · TikTok 링크" spellcheck="false">
         <button class="btn btn--dark btn--lg" type="submit">확인</button>
       </form>
       <div id="verdict" aria-live="polite"></div>
@@ -72,7 +72,8 @@
           <tbody>
             <tr><td>YouTube 동영상 · Shorts · 라이브 다시보기 · 재생목록</td><td>MP4 144p ~ 4K · MP3 · M4A</td><td><span class="tag tag--ok">됨</span></td></tr>
             <tr><td>Instagram 릴스 · 게시물 영상</td><td>MP4 · MP3</td><td><span class="tag tag--ok">됨</span> 로그인을 요구하면 쿠키 브라우저 설정</td></tr>
-            <tr><td>Instagram 스토리 · 하이라이트</td><td>MP4</td><td><span class="tag tag--warn">로그인 필요</span> 쿠키 브라우저 설정</td></tr>
+            <tr><td>Instagram 스토리 · 스토리 하이라이트</td><td>사진 JPG · 영상 MP4 전부</td><td><span class="tag tag--warn">로그인 필요</span> 쿠키 브라우저 설정</td></tr>
+            <tr><td>Instagram 사진 게시물 · 여러 장 게시물</td><td>JPG · MP4</td><td><span class="tag tag--ok">됨</span> 로그인을 요구하면 쿠키 브라우저 설정</td></tr>
             <tr><td>X(트위터) 영상 · GIF</td><td>MP4 · MP3</td><td><span class="tag tag--ok">됨</span></td></tr>
             <tr><td>TikTok · Facebook · Vimeo · Reddit · Threads 등</td><td>MP4 · MP3</td><td><span class="tag tag--ok">됨</span> yt-dlp 지원 사이트</td></tr>
             <tr><td>파일을 바로 가리키는 링크 <span class="faint">mp4 · webm · mp3 · jpg …</span></td><td>원본 그대로</td><td><span class="tag tag--ok">됨</span></td></tr>
@@ -87,10 +88,7 @@
           <div class="field">
             <label for="set-folder">저장 폴더</label>
             <div class="row"><input class="inp mono" id="set-folder" spellcheck="false"><button class="btn" type="button" id="open-folder">열기</button></div>
-          </div>
-          <div class="field field--sm">
-            <label for="set-max">파일 하나 최대 크기 (MB)</label>
-            <input class="inp num" id="set-max" type="number" min="1" max="20480" step="1">
+            <small class="faint">기본은 이 PC 의 다운로드 폴더예요. 비우고 저장하면 다운로드 폴더로 돌아가요. 파일 크기 제한은 없어요</small>
           </div>
           <div class="field field--sm">
             <label for="set-cookies">로그인 쿠키 브라우저</label>
@@ -108,6 +106,23 @@
           </div>
           <div class="row"><button class="btn" type="submit">저장</button><span class="faint small" id="set-msg"></span></div>
         </form>
+      </div>
+
+      <div class="block" id="phone-block" hidden>
+        <h2>휴대폰에서 쓰기</h2>
+        <div class="phone">
+          <img class="phone-qr" id="phone-qr" alt="휴대폰 접속 QR 코드" width="180" height="180" hidden>
+          <div class="phone-info">
+            <label class="check"><input type="checkbox" id="phone-on"> 같은 Wi-Fi 의 휴대폰에서 접속 허용</label>
+            <p class="small">휴대폰 카메라로 QR 코드를 찍으면 이 화면이 휴대폰에서 열려요. 휴대폰에서 붙여 넣은 링크도 <b>이 PC 의 저장 폴더</b>에 받아지고, 완료된 파일은 <b>휴대폰에 저장</b> 버튼으로 휴대폰에도 내려받을 수 있어요.</p>
+            <div class="row"><code class="mono small" id="phone-url"></code></div>
+            <div class="row">
+              <button class="btn btn--sm" type="button" id="phone-copy">주소 복사</button>
+              <button class="btn btn--sm btn--ghost" type="button" id="phone-new">새 열쇠 만들기</button>
+            </div>
+            <small class="faint" id="phone-note">주소 끝의 열쇠를 아는 기기만 들어와요. 다른 사람에게 주소가 알려졌으면 "새 열쇠 만들기"를 누르세요. 처음 켤 때 Windows 방화벽 창이 뜨면 "개인 네트워크"를 허용하세요.</small>
+          </div>
+        </div>
       </div>
     </section>
   </main>

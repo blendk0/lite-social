@@ -51,9 +51,52 @@ def deno_path():
 def available():
     try:
         import yt_dlp  # noqa: F401
+        _patch_instagram()
         return True
     except ImportError:
         return False
+
+
+_patched = []
+
+
+def _patch_instagram():
+    """yt-dlp 의 Instagram 추출기는 사진 항목(스토리 · 하이라이트 · 사진 게시물)을 버린다.
+    영상이 없는 항목은 가장 큰 사진을 '형식'으로 넣어서 사진도 함께 받게 한다 (이 앱 프로세스 안에서만)."""
+    with _lock:
+        if _patched:
+            return
+        _patched.append(True)
+    try:
+        from yt_dlp.extractor import instagram as ig
+        from yt_dlp.utils import determine_ext, url_or_none
+    except ImportError:
+        return
+    orig = ig.InstagramBaseIE._extract_product_media
+
+    def product_media(self, product_media):
+        res = orig(self, product_media)
+        if res.get('formats') or not isinstance(product_media, dict):
+            return res
+        cands = ((product_media.get('image_versions2') or {}).get('candidates')) or []
+        fmts = []
+        for c in cands:
+            u = url_or_none(c.get('url')) if isinstance(c, dict) else None
+            if not u:
+                continue
+            w, h = c.get('width'), c.get('height')
+            ext = determine_ext(u.split('?')[0], 'jpg')
+            # vcodec · acodec 를 'none' 으로 적으면 yt-dlp 형식 선택(b · bv*+ba)이 사진을 못 고름 → 비워 둔다
+            fmts.append({'url': u, 'format_id': f'img{w or len(fmts)}', 'width': w, 'height': h,
+                         'ext': ext if ext in IMAGE_EXT else 'jpg', 'quality': (w or 0) * (h or 0)})
+        if fmts:
+            res['formats'] = fmts
+        return res
+
+    ig.InstagramBaseIE._extract_product_media = product_media
+
+
+IMAGE_EXT = ('jpg', 'jpeg', 'png', 'webp', 'heic', 'gif')
 
 
 class _Log:
@@ -89,7 +132,9 @@ _ERR = [
     (r'login required|log in|logged-in|empty media response|requested content is not available|rate-limit',
      '로그인해야 보이는 게시물이에요(Instagram 은 자주 요구해요). 저장 설정의 "로그인 쿠키 브라우저"에서 로그인된 브라우저를 고른 뒤 다시 시도하세요. Chrome · Edge 가 안 되면 Firefox 를 쓰세요.'),
     (r'no video could be found|no video formats found|there.s no video', '이 게시물에는 영상이 없어요 (사진 · 글만 있는 게시물).'),
-    (r'unsupported url', '지원하지 않는 사이트이거나 영상이 없는 페이지예요.'),
+    (r'requested format is not available', '고른 화질이 이 영상에 없어요. 다른 화질 버튼을 눌러 보세요.'),
+    (r'missing a highlight id', '하이라이트 주소가 잘렸어요. 하이라이트를 열고 주소(…/stories/highlights/숫자/)를 통째로 복사해 주세요.'),
+    (r'unsupported url','지원하지 않는 사이트이거나 영상이 없는 페이지예요.'),
     (r'video unavailable|has been removed|does not exist|not available|404', '영상을 찾을 수 없어요 (삭제 · 비공개 · 지역 제한).'),
     (r'live event will begin|premieres in|is not live|is upcoming', '아직 시작하지 않은 라이브 · 최초 공개예요. 끝난 뒤 다시 시도하세요.'),
     (r'drm', 'DRM 으로 보호된 영상이라 받을 수 없어요.'),
@@ -123,6 +168,8 @@ def options_for(info, has_ffmpeg=None):
     """yt-dlp info → 고를 수 있는 형식 목록 [{id, label, kind, ext, size}]"""
     has_ffmpeg = bool(ffmpeg_path()) if has_ffmpeg is None else has_ffmpeg
     fmts = info.get('formats') or []
+    if fmts and all((f.get('vcodec') or 'none') == 'none' and (f.get('ext') or '') in IMAGE_EXT for f in fmts):
+        return [{'id': 'best', 'label': '사진 원본', 'kind': 'image', 'ext': fmts[-1].get('ext') or 'jpg', 'size': None}]
     vids = [f for f in fmts if (f.get('vcodec') or 'none') != 'none' and f.get('height')]
     auds = [f for f in fmts if (f.get('acodec') or 'none') != 'none' and (f.get('vcodec') or 'none') == 'none']
     muxed = [f for f in vids if (f.get('acodec') or 'none') != 'none']
@@ -163,10 +210,19 @@ def probe(url, cookies='', playlist=False):
            'page': info.get('webpage_url') or url}
     if info.get('_type') == 'playlist':
         entries = [e for e in (info.get('entries') or []) if e]
+        if not entries:
+            raise ValueError('No video formats found')
         res.update({'playlist': True, 'count': len(entries),
                     'entries': [{'title': (e.get('title') or e.get('id') or '')[:120], 'duration': e.get('duration')} for e in entries[:10]]})
+        if not res['thumbnail']:
+            res['thumbnail'] = _thumb(entries[0])
+        is_ig = 'instagram' in (res['site'] or '').lower()
         if len(entries) == 1 and entries[0].get('formats'):
             res['options'] = options_for(entries[0])
+        elif is_ig:                          # 스토리 · 하이라이트 · 여러 장 게시물: 사진 · 영상을 원본 그대로 전부
+            res['options'] = [{'id': 'best', 'label': f'전부 받기 ({len(entries)}개)', 'kind': 'all', 'ext': '사진 · 영상', 'size': None}]
+            n_img = sum(1 for e in entries if e.get('formats') and all(f.get('ext') in IMAGE_EXT for f in e['formats']))
+            res['mix'] = {'images': n_img, 'videos': len(entries) - n_img}
         else:
             res['options'] = [{'id': f'v{h}', 'label': f'{h}p', 'kind': 'video', 'ext': 'mp4', 'size': None} for h in (1080, 720, 480, 360)]
             if ffmpeg_path():
