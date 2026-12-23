@@ -29,9 +29,10 @@ header.top b { font-weight: 700; font-size: 16px; }
 header.top nav { margin-left: auto; display: flex; gap: 20px; font-size: 14px; color: var(--muted); }
 header.top nav a { text-decoration: none; }
 header.top nav a:hover { color: var(--ink); }
+header.top nav a.nav-dl { color: var(--ink); font-weight: 600; }
 
 .hero { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 56px; align-items: center; padding: 56px 0 72px; }
-.hero h1 { margin: 0 0 20px; font-size: clamp(36px, 5.2vw, 58px); line-height: 1.12; letter-spacing: -0.035em; font-weight: 800; text-wrap: balance; }
+.hero h1 { margin: 0 0 20px; font-size: clamp(36px, 5.2vw, 58px); line-height: 1.12; letter-spacing: -0.035em; font-weight: 700; text-wrap: balance; }
 .hero p { margin: 0 0 32px; color: var(--ink-2); font-size: 18px; max-width: 30em; }
 .get { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; }
 .btn-dl { display: inline-flex; align-items: center; gap: 10px; height: 52px; padding: 0 24px; border-radius: var(--r); background: var(--yellow); color: #141414;
@@ -57,7 +58,7 @@ header.top nav a:hover { color: var(--ink); }
 .res-head { display: flex; align-items: center; gap: 10px; font-size: 14px; }
 .res-head b { font-weight: 600; }
 .res-head span { color: var(--muted); }
-.res-head em { margin-left: auto; font-style: normal; font-size: 12px; font-weight: 500; padding: 2px 7px; border-radius: var(--r); background: var(--ok-bg); color: var(--ok); }
+.res-head em { margin-left: auto; display: inline-flex; align-items: center; gap: 4px; font-style: normal; font-size: 12px; font-weight: 500; padding: 2px 7px; border-radius: var(--r); background: var(--ok-bg); color: var(--ok); }
 .pv { display: grid; grid-template-columns: 136px 1fr; gap: 14px; align-items: center; }
 .thumb { aspect-ratio: 16 / 9; border-radius: var(--r); background: linear-gradient(160deg, #2b3a4a, #0f1b26 60%, #3a2a1f); position: relative; overflow: hidden; }
 .thumb::after { content: '10:34'; position: absolute; right: 6px; bottom: 5px; font-size: 11px; color: #fff; background: rgba(0,0,0,.6); padding: 0 4px; border-radius: 2px; }
@@ -75,9 +76,14 @@ header.top nav a:hover { color: var(--ink); }
 .job .p { height: 4px; background: var(--line); border-radius: 2px; overflow: hidden; }
 .job .p i { display: block; height: 100%; width: 100%; background: var(--ink); transform-origin: left; animation: fill 2.4s 1.1s cubic-bezier(.3,.6,.2,1) both; }
 @keyframes fill { from { transform: scaleX(0); } }
+.res-head em svg { width: 11px; height: 11px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+.end { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 20px 32px; }
+.end h2 { margin: 0 0 4px; }
+.end p { margin: 0; color: var(--ink-2); }
 
 section.blk { padding: 64px 0; border-top: 1px solid var(--line); }
-section.blk h2 { margin: 0 0 8px; font-size: 26px; letter-spacing: -0.02em; font-weight: 700; }
+section.blk h2 { margin: 0 0 8px; font-size: 26px; letter-spacing: -0.02em; font-weight: 600; }
 section.blk > .wrap > p.lead { margin: 0 0 28px; color: var(--ink-2); max-width: 40em; }
 
 table.sites { width: 100%; border-collapse: collapse; font-size: 15px; }
@@ -94,7 +100,7 @@ table.sites td:last-child { color: var(--ink-2); font-variant-numeric: tabular-n
 ol.steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; border-top: 1px solid var(--ink); }
 ol.steps li { padding: 16px 20px 16px 0; counter-increment: s; }
 ol.steps li + li { padding-left: 20px; border-left: 1px solid var(--line); }
-ol.steps li::before { content: counter(s); display: block; font-size: 32px; font-weight: 800; letter-spacing: -0.03em; line-height: 1.1; margin-bottom: 8px; color: var(--line-2); }
+ol.steps li::before { content: counter(s); display: block; font-size: 32px; font-weight: 600; letter-spacing: -0.03em; line-height: 1.1; margin-bottom: 8px; color: var(--line-2); }
 ol.steps b { display: block; font-weight: 600; margin-bottom: 4px; }
 ol.steps span { color: var(--ink-2); font-size: 15px; }
 
@@ -114,7 +120,8 @@ footer .wrap { display: flex; flex-wrap: wrap; gap: 8px 24px; }
 @media (max-width: 520px) {
   .wrap { padding: 0 16px; }
   header.top nav { gap: 14px; overflow-x: auto; white-space: nowrap; font-size: 13px; }
-  header.top { flex-wrap: wrap; }
+  header.top { flex-wrap: wrap; height: auto; padding-top: 16px; padding-bottom: 8px; row-gap: 12px; }
+  header.top nav { margin-left: 0; width: 100%; min-width: 0; }
   .btn-dl { width: 100%; justify-content: center; }
   .pv { grid-template-columns: 96px 1fr; }
   table.sites thead { display: none; }
@@ -127,28 +134,28 @@ footer .wrap { display: flex; flex-wrap: wrap; gap: 8px 24px; }
 <body>
 <header class="wrap top">
   <img src="icon.png" alt="" width="24" height="24"><b>LITE Social</b>
-  <nav aria-label="페이지 안 이동"><a href="app/"><b>바로 쓰기</b></a><a href="#sites">지원 사이트</a><a href="#follow">맞팔 분석</a><a href="#faq">자주 묻는 질문</a><a href="https://github.com/blendk0/lite-social">GitHub</a></nav>
+  <nav aria-label="페이지 안 이동"><a href="#sites">지원 사이트</a><a href="#follow">맞팔 분석</a><a href="#install">설치</a><a href="#faq">자주 묻는 질문</a><a class="nav-dl" href="https://github.com/blendk0/lite-social/releases/latest/download/LITESocial-Setup.exe">내려받기</a></nav>
 </header>
 
 <main>
   <div class="wrap hero">
     <div>
-      <h1>링크 붙여 넣고,<br>화질 고르면 끝.</h1>
-      <p>YouTube, Instagram(스토리 하이라이트 포함), X, TikTok 영상과 사진을 내려받아요. <b>설치 없이 이 사이트에서 바로</b> 쓸 수 있고(YouTube 만 Windows 앱 필요), PC · 휴대폰 어디서든 받은 파일은 그 기기의 다운로드 폴더에 저장돼요. 광고도 파일 크기 제한도 없어요.</p>
+      <h1>링크 붙여 넣고,<br>화질 고르면 끝</h1>
+      <p>YouTube, Instagram, X, TikTok 영상과 사진을 이 PC의 다운로드 폴더로 받는 Windows 앱이에요. 스토리 하이라이트도 사진까지 전부 받고, 광고도 파일 크기 제한도 없어요.</p>
       <div class="get">
-        <a class="btn-dl" href="app/">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
-          설치 없이 바로 쓰기
+        <a class="btn-dl" href="https://github.com/blendk0/lite-social/releases/latest/download/LITESocial-Setup.exe">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>
+          Windows용 내려받기
         </a>
-        <small>PC · 휴대폰 브라우저 그대로<br>무료, 가입 · 설치 없음</small>
+        <small>Windows 10 · 11, 무료<br>LITESocial-Setup.exe</small>
       </div>
-      <p class="also"><a href="https://github.com/blendk0/lite-social/releases/latest/download/LITESocial-Setup.exe">Windows 앱 내려받기</a> · YouTube 와 4K · MP3 변환은 앱으로</p>
+      <p class="also"><a href="#install">설치하는 법</a> · <a href="https://github.com/blendk0/lite-social/releases">모든 버전</a></p>
     </div>
 
     <div class="demo" role="img" aria-label="앱 화면 예시: YouTube 링크를 확인하면 1080p, 720p, MP3 버튼이 나오고 내려받기가 진행된다">
       <div class="bar"><div class="url"><span>https://youtu.be/aqz-KE-bpKQ</span><i></i></div><div class="go">확인</div></div>
       <div class="res">
-        <div class="res-head"><b>YouTube</b><span>동영상</span><em>내려받기 가능</em></div>
+        <div class="res-head"><b>YouTube</b><span>동영상</span><em><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 6.2 5 8.6l4.5-5"/></svg>내려받기 가능</em></div>
         <div class="pv"><div class="thumb"></div><div><strong>Big Buck Bunny 60fps 4K</strong><small>Blender Foundation, 10분 34초</small></div></div>
         <div class="opts">
           <span class="opt main"><b>1080p 60fps</b><span>MP4, 412 MB</span></span>
@@ -195,10 +202,10 @@ footer .wrap { display: flex; flex-wrap: wrap; gap: 8px 24px; }
     </div>
   </section>
 
-  <section class="blk">
+  <section class="blk" id="install">
     <div class="wrap">
       <h2>설치하고 쓰는 법</h2>
-      <p class="lead">설치는 1분이면 끝나요.</p>
+      <p class="lead">설치는 1분이면 끝나요. 다음부터는 시작 메뉴나 작업 표시줄 트레이에서 열면 돼요.</p>
       <ol class="steps">
         <li><b>설치 파일 실행</b><span>LITESocial-Setup.exe를 열어요. 파란 경고 창이 뜨면 추가 정보를 누른 뒤 실행을 고르세요.</span></li>
         <li><b>링크 붙여 넣기</b><span>앱이 브라우저로 열려요. 미디어 링크 탭에 영상 주소를 붙여 넣고 확인을 눌러요.</span></li>
@@ -222,11 +229,25 @@ footer .wrap { display: flex; flex-wrap: wrap; gap: 8px 24px; }
         <dt>스토리 하이라이트는 어떻게 받나요?</dt>
         <dd>Instagram에서 하이라이트를 열고 공유 → 링크 복사(주소가 instagram.com/stories/highlights/숫자/ 모양)를 붙여 넣으세요. 하이라이트 안의 사진은 JPG로, 영상은 MP4로 전부 받아요. 로그인이 필요해서 저장 설정의 로그인 쿠키 브라우저를 먼저 골라야 해요.</dd>
         <dt>파일 크기 제한이 있나요?</dt>
-        <dd>없어요. 저장 폴더 디스크에 빈 공간만 있으면 돼요.</dd>        <dt>내 영상이나 정보가 어딘가로 전송되나요?</dt>
+        <dd>없어요. 저장 폴더 디스크에 빈 공간만 있으면 돼요.</dd>
+        <dt>내 영상이나 정보가 어딘가로 전송되나요?</dt>
         <dd>아니요. 앱은 이 PC와 같은 Wi-Fi 안에서만 열리는 화면으로 동작하고(휴대폰은 QR 주소의 열쇠가 있어야 들어와요), 영상은 원래 사이트에서 이 PC로 바로 내려받아요. 중간 서버가 없어요.</dd>
         <dt>받은 영상을 다시 올려도 되나요?</dt>
         <dd>개인 소장과 감상용으로만 쓰세요. 다른 사람의 영상을 허락 없이 다시 올리거나 배포하면 저작권 침해가 될 수 있어요.</dd>
       </dl>
+    </div>
+  </section>
+
+  <section class="blk">
+    <div class="wrap end">
+      <div>
+        <h2>지금 받아서 써 보세요</h2>
+        <p>무료예요. 가입도 광고도 없어요.</p>
+      </div>
+      <a class="btn-dl" href="https://github.com/blendk0/lite-social/releases/latest/download/LITESocial-Setup.exe">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>
+        Windows용 내려받기
+      </a>
     </div>
   </section>
 </main>

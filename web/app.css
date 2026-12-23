@@ -195,6 +195,7 @@ select.inp { width: auto; padding-right: 28px; }
 .scope td { padding: 10px 12px 10px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
 .scope td:last-child { color: var(--ink-2); }
 .scope .tag { margin-right: 6px; }
+.tag .ck { width: 11px; height: 11px; margin-right: 3px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
 .settings { max-width: 640px; }
 
 .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: var(--ink); color: var(--bg); padding: 8px 16px; border-radius: var(--r);
